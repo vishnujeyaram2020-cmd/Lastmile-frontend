@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - Last Mile Delivery System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <h2>Register Account</h2>
+        
+        <!-- Error Alert -->
+        <div id="errorAlert" class="alert alert-danger"></div>
+
+        <form id="registerForm">
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Choose a username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="role">Account Type</label>
+                <select id="role" required>
+                    <option value="" disabled selected>Select account type</option>
+                    <option value="ADMIN">ADMIN</option>
+                    <option value="MERCHANT">MERCHANT</option>
+                    <option value="CUSTOMER">CUSTOMER</option>
+                    <option value="COURIER">COURIER</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Password (min. 6 characters)</label>
+                <input type="password" id="password" placeholder="Create password" required>
+            </div>
+
+            <div class="form-group">
+                <label for="confirmPassword">Confirm Password</label>
+                <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; margin-top: 10px;">Register</button>
+        </form>
+
+        <div class="links">
+            Already have an account? <a href="login.html">Login here</a>
+        </div>
+    </div>
+
+    <!-- Include API helper -->
+    <script src="api.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const usernameInput = document.getElementById('username').value.trim();
+            const emailInput = document.getElementById('email').value.trim();
+            const roleSelect = document.getElementById('role').value;
+            const passwordInput = document.getElementById('password').value;
+            const confirmPasswordInput = document.getElementById('confirmPassword').value;
+            const errorDiv = document.getElementById('errorAlert');
+
+            // Hide previous alert
+            errorDiv.style.display = 'none';
+
+            // Validations
+            if (!usernameInput || !emailInput || !roleSelect || !passwordInput || !confirmPasswordInput) {
+                errorDiv.innerText = "All fields are required.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (passwordInput.length < 6) {
+                errorDiv.innerText = "Password must be at least 6 characters long.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (passwordInput !== confirmPasswordInput) {
+                errorDiv.innerText = "Passwords do not match.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            try {
+                // Call register API
+                await API.post('/auth/register', {
+                    username: usernameInput,
+                    email: emailInput,
+                    role: roleSelect,
+                    password: passwordInput
+                });
+
+                // Successful registration redirects to login
+                window.location.href = "login.html?registered=true";
+            } catch (err) {
+                // Show API error message
+                errorDiv.innerText = err.message || "Registration failed. Try a different username/email.";
+                errorDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

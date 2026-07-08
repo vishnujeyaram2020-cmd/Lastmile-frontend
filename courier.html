@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Courier Dashboard - Last Mile Delivery System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Courier Delivery Console</h1>
+        <div class="user-info">
+            <span>Welcome, <strong id="courierUsername">Courier</strong> (COURIER)</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="#" id="linkDashboard" class="active" onclick="showSection('dashboard')">Dashboard</a>
+            <a href="#" id="linkTasks" onclick="showSection('tasks')">Assigned Orders</a>
+            <button class="logout-btn" onclick="API.clearSession()">Logout</button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="secDashboard">
+                <h2>Courier Dashboard</h2>
+                <div class="form-container">
+                    <h3>Delivery Overview</h3>
+                    <p>Navigate to "Assigned Orders" to view tasks dispatched to you by administrators. You can update order progress from Pickup through to final Delivery.</p>
+                </div>
+            </section>
+
+            <!-- SECTION 2: ASSIGNED ORDERS -->
+            <section id="secTasks" class="d-none">
+                <h2>Assigned Delivery Tasks</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Customer Name</th>
+                                <th>Delivery Address</th>
+                                <th>Details</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tasksTableBody">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Check Authentication
+        if (API.checkAuth('COURIER')) {
+            document.getElementById('courierUsername').innerText = sessionStorage.getItem('username');
+        }
+
+        // Show/hide screen sections
+        function showSection(sectionName) {
+            document.getElementById('secDashboard').classList.add('d-none');
+            document.getElementById('secTasks').classList.add('d-none');
+
+            document.getElementById('linkDashboard').classList.remove('active');
+            document.getElementById('linkTasks').classList.remove('active');
+
+            if (sectionName === 'dashboard') {
+                document.getElementById('secDashboard').classList.remove('d-none');
+                document.getElementById('linkDashboard').classList.add('active');
+            } else if (sectionName === 'tasks') {
+                document.getElementById('secTasks').classList.remove('d-none');
+                document.getElementById('linkTasks').classList.add('active');
+                loadAssignedTasks();
+            }
+        }
+
+        // --- ASSIGNED TASKS ---
+        async function loadAssignedTasks() {
+            try {
+                const tasks = await API.get('/courier/tasks');
+                const tbody = document.getElementById('tasksTableBody');
+                tbody.innerHTML = '';
+
+                if (tasks.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No delivery tasks assigned to you.</td></tr>';
+                    return;
+                }
+
+                tasks.forEach(t => {
+                    const statusClass = 'badge-' + t.status.toLowerCase().replace(/_/g, '-');
+                    
+                    // Display specific actions depending on status
+                    let actionHtml = '';
+                    if (t.status === 'ASSIGNED' || t.status === 'READY_FOR_PICKUP') {
+                        actionHtml = `<button class="btn btn-warning btn-sm" onclick="updateTaskStatus(${t.id}, 'PICKED_UP')">Pick Up Order</button>`;
+                    } else if (t.status === 'PICKED_UP') {
+                        actionHtml = `<button class="btn btn-primary btn-sm" onclick="updateTaskStatus(${t.id}, 'IN_TRANSIT')">Out For Delivery</button>`;
+                    } else if (t.status === 'IN_TRANSIT') {
+                        actionHtml = `<button class="btn btn-success btn-sm" onclick="updateTaskStatus(${t.id}, 'DELIVERED')">Confirm Delivery</button>`;
+                    } else if (t.status === 'DELIVERED') {
+                        actionHtml = `<span style="color: green; font-weight: bold;">✓ Delivered</span>`;
+                    } else {
+                        actionHtml = `<span style="color: #718096;">Processing (${t.status})</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${t.id}</td>
+                            <td>${t.customerName}</td>
+                            <td>${t.deliveryAddress}</td>
+                            <td>${t.orderDetails}</td>
+                            <td><span class="badge ${statusClass}">${t.status}</span></td>
+                            <td>${actionHtml}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load assigned tasks: " + err.message);
+            }
+        }
+
+        async function updateTaskStatus(taskId, status) {
+            try {
+                const res = await API.put(`/courier/tasks/${taskId}/status?status=${status}`);
+                alert(res);
+                loadAssignedTasks();
+            } catch (err) {
+                alert("Failed to update status: " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>

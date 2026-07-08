@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Dashboard - Last Mile Delivery System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Customer Delivery Portal</h1>
+        <div class="user-info">
+            <span>Welcome, <strong id="customerUsername">Customer</strong> (CUSTOMER)</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="#" id="linkDashboard" class="active" onclick="showSection('dashboard')">Dashboard</a>
+            <a href="#" id="linkStores" onclick="showSection('stores')">Browse Stores</a>
+            <a href="#" id="linkCart" onclick="showSection('cart')">Shopping Cart (<span id="cartCountBadge">0</span>)</a>
+            <a href="#" id="linkOrders" onclick="showSection('orders')">My Orders</a>
+            <button class="logout-btn" onclick="API.clearSession()">Logout</button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="secDashboard">
+                <h2>Welcome to Last Mile Delivery</h2>
+                <div class="form-container">
+                    <h3>Fast and Reliable Delivery Service</h3>
+                    <p>Select "Browse Stores" to view available merchant outlets. Add items to your cart, specify your delivery address, and track your delivery live!</p>
+                </div>
+            </section>
+
+            <!-- SECTION 2: BROWSE STORES & PRODUCTS -->
+            <section id="secStores" class="d-none">
+                <div id="storesListView">
+                    <h2>Browse Stores</h2>
+                    <div class="card-grid" id="storesGrid">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+
+                <div id="storeProductsView" class="d-none">
+                    <div class="d-flex justify-between align-center" style="margin-bottom: 20px;">
+                        <h2 id="currentStoreTitle">Products</h2>
+                        <button class="btn btn-secondary" onclick="backToStores()">Back to Stores</button>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Product Name</th>
+                                    <th>Price</th>
+                                    <th>Description</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="storeProductsTableBody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 3: SHOPPING CART -->
+            <section id="secCart" class="d-none">
+                <h2>Shopping Cart</h2>
+                <div id="cartView">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Item Name</th>
+                                    <th>Unit Price</th>
+                                    <th>Quantity</th>
+                                    <th>Subtotal</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cartTableBody">
+                                <!-- Loaded dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div style="text-align: right; margin-bottom: 20px; font-size: 1.2rem; font-weight: bold;">
+                        Total Amount: <span id="cartTotalText">$0.00</span>
+                    </div>
+
+                    <!-- Checkout Form -->
+                    <div class="form-container" style="max-width: 100%;">
+                        <h3>Checkout details</h3>
+                        <form id="checkoutForm">
+                            <div class="form-group">
+                                <label for="formCheckoutName">Recipient Full Name</label>
+                                <input type="text" id="formCheckoutName" placeholder="Enter recipient name" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="formCheckoutAddress">Delivery Address</label>
+                                <input type="text" id="formCheckoutAddress" placeholder="123 Main St, City, ZIP" required>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Place Order</button>
+                        </form>
+                    </div>
+                </div>
+                
+                <div id="cartEmptyView" class="text-center d-none" style="padding: 40px;">
+                    <p style="font-size: 1.1rem; color: #718096; margin-bottom: 20px;">Your cart is empty.</p>
+                    <button class="btn btn-primary" onclick="showSection('stores')">Browse Stores</button>
+                </div>
+            </section>
+
+            <!-- SECTION 4: MY ORDERS -->
+            <section id="secOrders" class="d-none">
+                <h2>My Delivery History</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Recipient</th>
+                                <th>Delivery Address</th>
+                                <th>Items Ordered</th>
+                                <th>Assigned Courier</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Check Authentication
+        if (API.checkAuth('CUSTOMER')) {
+            document.getElementById('customerUsername').innerText = sessionStorage.getItem('username');
+            
+            // Client-side cart details
+            var cart = {
+                storeId: null,
+                storeName: "",
+                items: [] // { productId, name, price, qty }
+            };
+            
+            // Initialize cart badge
+            updateCartBadge();
+        }
+
+        // Show/hide screen components
+        function showSection(sectionName) {
+            document.getElementById('secDashboard').classList.add('d-none');
+            document.getElementById('secStores').classList.add('d-none');
+            document.getElementById('secCart').classList.add('d-none');
+            document.getElementById('secOrders').classList.add('d-none');
+
+            document.getElementById('linkDashboard').classList.remove('active');
+            document.getElementById('linkStores').classList.remove('active');
+            document.getElementById('linkCart').classList.remove('active');
+            document.getElementById('linkOrders').classList.remove('active');
+
+            if (sectionName === 'dashboard') {
+                document.getElementById('secDashboard').classList.remove('d-none');
+                document.getElementById('linkDashboard').classList.add('active');
+            } else if (sectionName === 'stores') {
+                document.getElementById('secStores').classList.remove('d-none');
+                document.getElementById('linkStores').classList.add('active');
+                backToStores();
+                loadStoresList();
+            } else if (sectionName === 'cart') {
+                document.getElementById('secCart').classList.remove('d-none');
+                document.getElementById('linkCart').classList.add('active');
+                renderCart();
+            } else if (sectionName === 'orders') {
+                document.getElementById('secOrders').classList.remove('d-none');
+                document.getElementById('linkOrders').classList.add('active');
+                loadOrders();
+            }
+        }
+
+        // --- STORES LIST ---
+        async function loadStoresList() {
+            try {
+                const stores = await API.get('/stores');
+                const grid = document.getElementById('storesGrid');
+                grid.innerHTML = '';
+
+                if (stores.length === 0) {
+                    grid.innerHTML = '<p class="text-center" style="grid-column: 1/-1;">No stores are open at the moment.</p>';
+                    return;
+                }
+
+                stores.forEach(s => {
+                    grid.innerHTML += `
+                        <div class="card">
+                            <h3 style="color: #0056b3; margin-bottom: 5px;">${s.storeName}</h3>
+                            <p style="font-size: 0.85rem; color: #718096; margin-bottom: 10px;">Owner: ${s.ownerName}</p>
+                            <p style="font-size: 0.9rem; margin-bottom: 15px;">📍 ${s.address}</p>
+                            <button class="btn btn-primary" onclick="viewStoreProducts(${s.id}, '${s.storeName}')">Shop Products</button>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load stores: " + err.message);
+            }
+        }
+
+        // --- STORE PRODUCTS ---
+        async function viewStoreProducts(storeId, storeName) {
+            try {
+                const products = await API.get(`/products?storeId=${storeId}`);
+                
+                document.getElementById('storesListView').classList.add('d-none');
+                document.getElementById('storeProductsView').classList.remove('d-none');
+                
+                document.getElementById('currentStoreTitle').innerText = `Products at ${storeName}`;
+                
+                const tbody = document.getElementById('storeProductsTableBody');
+                tbody.innerHTML = '';
+
+                if (products.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="text-center">No products are available in this store.</td></tr>';
+                    return;
+                }
+
+                products.forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="font-weight: 600;">${p.name}</td>
+                            <td style="color: #2b6cb0; font-weight: 600;">$${p.price.toFixed(2)}</td>
+                            <td>${p.description || ''}</td>
+                            <td>
+                                <button class="btn btn-success btn-sm" onclick="addToCart(${p.id}, '${p.name}', ${p.price}, ${storeId}, '${storeName}')">Add to Cart</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load products: " + err.message);
+            }
+        }
+
+        function backToStores() {
+            document.getElementById('storeProductsView').classList.add('d-none');
+            document.getElementById('storesListView').classList.remove('d-none');
+        }
+
+        // --- CART OPERATIONS ---
+        function addToCart(productId, name, price, storeId, storeName) {
+            // Check if adding items from a different store
+            if (cart.storeId !== null && cart.storeId !== storeId) {
+                const change = confirm("Your cart contains items from another store. Clear your cart and shop here instead?");
+                if (!change) return;
+                // Clear cart
+                cart.items = [];
+            }
+            
+            cart.storeId = storeId;
+            cart.storeName = storeName;
+
+            // Find if item is already in cart
+            const existingItem = cart.items.find(item => item.productId === productId);
+            if (existingItem) {
+                existingItem.qty += 1;
+            } else {
+                cart.items.push({ productId, name, price, qty: 1 });
+            }
+
+            updateCartBadge();
+            alert(`Added "${name}" to cart!`);
+        }
+
+        function updateCartBadge() {
+            const count = cart.items.reduce((total, item) => total + item.qty, 0);
+            document.getElementById('cartCountBadge').innerText = count;
+        }
+
+        function renderCart() {
+            const cartView = document.getElementById('cartView');
+            const cartEmpty = document.getElementById('cartEmptyView');
+            
+            if (cart.items.length === 0) {
+                cartView.classList.add('d-none');
+                cartEmpty.classList.remove('d-none');
+                return;
+            }
+
+            cartView.classList.remove('d-none');
+            cartEmpty.classList.add('d-none');
+
+            const tbody = document.getElementById('cartTableBody');
+            tbody.innerHTML = '';
+            
+            let totalSum = 0;
+            
+            cart.items.forEach(item => {
+                const subtotal = item.price * item.qty;
+                totalSum += subtotal;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${item.name}</strong></td>
+                        <td>$${item.price.toFixed(2)}</td>
+                        <td>
+                            <div class="d-flex align-center gap-10">
+                                <button class="btn btn-secondary btn-sm" onclick="changeQty(${item.productId}, -1)">-</button>
+                                <span>${item.qty}</span>
+                                <button class="btn btn-secondary btn-sm" onclick="changeQty(${item.productId}, 1)">+</button>
+                            </div>
+                        </td>
+                        <td>$${subtotal.toFixed(2)}</td>
+                        <td>
+                            <button class="btn btn-danger btn-sm" onclick="removeFromCart(${item.productId})">Remove</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('cartTotalText').innerText = `$${totalSum.toFixed(2)}`;
+        }
+
+        function changeQty(productId, amount) {
+            const item = cart.items.find(item => item.productId === productId);
+            if (item) {
+                item.qty += amount;
+                if (item.qty <= 0) {
+                    removeFromCart(productId);
+                } else {
+                    updateCartBadge();
+                    renderCart();
+                }
+            }
+        }
+
+        function removeFromCart(productId) {
+            cart.items = cart.items.filter(item => item.productId !== productId);
+            if (cart.items.length === 0) {
+                cart.storeId = null;
+                cart.storeName = "";
+            }
+            updateCartBadge();
+            renderCart();
+        }
+
+        // --- CHECKOUT / PLACE ORDER ---
+        document.getElementById('checkoutForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const customerName = document.getElementById('formCheckoutName').value.trim();
+            const deliveryAddress = document.getElementById('formCheckoutAddress').value.trim();
+
+            if (cart.items.length === 0) {
+                alert("Your cart is empty.");
+                return;
+            }
+
+            // Serialize order details string
+            let detailsString = "";
+            let totalSum = 0;
+            cart.items.forEach(item => {
+                const sub = item.price * item.qty;
+                totalSum += sub;
+                detailsString += `${item.qty}x ${item.name} ($${item.price.toFixed(2)} ea), `;
+            });
+            detailsString = detailsString.slice(0, -2); // Remove trailing comma and space
+            detailsString += ` - Total: $${totalSum.toFixed(2)}`;
+
+            try {
+                await API.post('/customer/orders', {
+                    customerName: customerName,
+                    deliveryAddress: deliveryAddress,
+                    orderDetails: detailsString,
+                    storeId: cart.storeId
+                });
+
+                alert("Order placed successfully!");
+                // Clear cart
+                cart.storeId = null;
+                cart.storeName = "";
+                cart.items = [];
+                updateCartBadge();
+
+                // Go to order history
+                showSection('orders');
+            } catch (err) {
+                alert("Failed to place order: " + err.message);
+            }
+        });
+
+        // --- ORDER HISTORY ---
+        async function loadOrders() {
+            try {
+                const orders = await API.get('/customer/orders');
+                const tbody = document.getElementById('ordersTableBody');
+                tbody.innerHTML = '';
+
+                if (orders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="text-center">You have not placed any orders yet.</td></tr>';
+                    return;
+                }
+
+                orders.forEach(o => {
+                    const statusClass = 'badge-' + o.status.toLowerCase().replace(/_/g, '-');
+                    
+                    // Display action buttons based on status
+                    let actionHtml = '';
+                    if (o.status === 'PENDING' || o.status === 'ACCEPTED') {
+                        actionHtml = `<button class="btn btn-danger btn-sm" onclick="cancelOrder(${o.id})">Cancel</button>`;
+                    } else if (o.status === 'DELIVERED') {
+                        actionHtml = `<button class="btn btn-warning btn-sm" onclick="requestReturn(${o.id})">Return Item</button>`;
+                    } else {
+                        actionHtml = `<span style="font-size: 0.85rem; color:#718096;">None</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${o.id}</td>
+                            <td>${o.customerName}</td>
+                            <td>${o.deliveryAddress}</td>
+                            <td>${o.orderDetails}</td>
+                            <td>${o.assignedDriver || 'Unassigned'}</td>
+                            <td><span class="badge ${statusClass}">${o.status}</span></td>
+                            <td>${actionHtml}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load orders: " + err.message);
+            }
+        }
+
+        async function cancelOrder(id) {
+            if (confirm("Are you sure you want to cancel this order?")) {
+                try {
+                    const res = await API.put(`/customer/orders/${id}/cancel`);
+                    alert(res);
+                    loadOrders();
+                } catch (err) {
+                    alert("Failed to cancel order: " + err.message);
+                }
+            }
+        }
+
+        async function requestReturn(id) {
+            if (confirm("Are you sure you want to request a return for this delivered item?")) {
+                try {
+                    const res = await API.put(`/customer/orders/${id}/return`);
+                    alert(res);
+                    loadOrders();
+                } catch (err) {
+                    alert("Failed to request return: " + err.message);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

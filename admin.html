@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Last Mile Delivery System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Admin Delivery Console</h1>
+        <div class="user-info">
+            <span>Welcome, <strong id="adminUsername">Admin</strong> (ADMIN)</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="#" id="linkDashboard" class="active" onclick="showSection('dashboard')">Dashboard</a>
+            <a href="#" id="linkUsers" onclick="showSection('users')">Users</a>
+            <a href="#" id="linkStores" onclick="showSection('stores')">Stores</a>
+            <a href="#" id="linkOrders" onclick="showSection('orders')">Orders</a>
+            <button class="logout-btn" onclick="API.clearSession()">Logout</button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- SECTION 1: DASHBOARD OVERVIEW -->
+            <section id="secDashboard">
+                <h2>Dashboard Overview</h2>
+                <div class="card-grid">
+                    <div class="card">
+                        <div class="card-title">Total Users</div>
+                        <div class="card-value" id="valTotalUsers">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Total Stores</div>
+                        <div class="card-value" id="valTotalStores">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Total Orders</div>
+                        <div class="card-value" id="valTotalOrders">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-title">Total Couriers</div>
+                        <div class="card-value" id="valTotalCouriers">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SECTION 2: USER MANAGEMENT -->
+            <section id="secUsers" class="d-none">
+                <div class="d-flex justify-between align-center" style="margin-bottom: 20px;">
+                    <h2>User Management</h2>
+                    <button class="btn btn-success" onclick="openUserModal(false)">Add New User</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECTION 3: STORE MANAGEMENT -->
+            <section id="secStores" class="d-none">
+                <div class="d-flex justify-between align-center" style="margin-bottom: 20px;">
+                    <h2>Store Management</h2>
+                    <button class="btn btn-success" onclick="openStoreModal(false)">Add New Store</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Store Name</th>
+                                <th>Owner Name</th>
+                                <th>Owner Username</th>
+                                <th>Address</th>
+                                <th>Phone</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storesTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECTION 4: ORDER MANAGEMENT -->
+            <section id="secOrders" class="d-none">
+                <h2>Order Management</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Delivery Address</th>
+                                <th>Order Details</th>
+                                <th>Status</th>
+                                <th>Assigned Courier</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL FOR USER ADD/EDIT -->
+    <div id="userModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeUserModal()">&times;</span>
+            <h3 id="userModalTitle">Add User</h3>
+            <form id="userForm">
+                <input type="hidden" id="editUserId">
+                
+                <div class="form-group">
+                    <label for="formUserUsername">Username</label>
+                    <input type="text" id="formUserUsername" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="formUserEmail">Email</label>
+                    <input type="email" id="formUserEmail" required>
+                </div>
+
+                <div class="form-group" id="formUserPasswordGroup">
+                    <label for="formUserPassword">Password</label>
+                    <input type="password" id="formUserPassword" placeholder="Minimum 6 characters">
+                </div>
+
+                <div class="form-group">
+                    <label for="formUserRole">Role</label>
+                    <select id="formUserRole" required>
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="MERCHANT">MERCHANT</option>
+                        <option value="CUSTOMER">CUSTOMER</option>
+                        <option value="COURIER">COURIER</option>
+                    </select>
+                </div>
+
+                <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="formUserActive" checked style="width: auto;">
+                    <label for="formUserActive" style="margin-bottom: 0;">Account Active</label>
+                </div>
+
+                <div class="btn-group" style="justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeUserModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FOR STORE ADD/EDIT -->
+    <div id="storeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeStoreModal()">&times;</span>
+            <h3 id="storeModalTitle">Add Store</h3>
+            <form id="storeForm">
+                <input type="hidden" id="editStoreId">
+                
+                <div class="form-group">
+                    <label for="formStoreName">Store Name</label>
+                    <input type="text" id="formStoreName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="formStoreOwnerName">Owner Name</label>
+                    <input type="text" id="formStoreOwnerName" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="formStoreOwnerUsername">Owner Username (Merchant Account)</label>
+                    <input type="text" id="formStoreOwnerUsername" placeholder="Merchant's login username" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="formStoreAddress">Address</label>
+                    <input type="text" id="formStoreAddress" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="formStorePhone">Phone Number</label>
+                    <input type="text" id="formStorePhone" required>
+                </div>
+
+                <div class="btn-group" style="justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeStoreModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Store</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Check authentication & role
+        if (API.checkAuth('ADMIN')) {
+            document.getElementById('adminUsername').innerText = sessionStorage.getItem('username');
+            
+            // Initial data load
+            loadDashboardStats();
+            
+            // Keep lists of couriers for order assignment dropdowns
+            var courierList = [];
+        }
+
+        // Show/hide sections in the layout
+        function showSection(sectionName) {
+            // Hide all sections
+            document.getElementById('secDashboard').classList.add('d-none');
+            document.getElementById('secUsers').classList.add('d-none');
+            document.getElementById('secStores').classList.add('d-none');
+            document.getElementById('secOrders').classList.add('d-none');
+
+            // Remove active class from menu
+            document.getElementById('linkDashboard').classList.remove('active');
+            document.getElementById('linkUsers').classList.remove('active');
+            document.getElementById('linkStores').classList.remove('active');
+            document.getElementById('linkOrders').classList.remove('active');
+
+            // Show selected and activate link
+            if (sectionName === 'dashboard') {
+                document.getElementById('secDashboard').classList.remove('d-none');
+                document.getElementById('linkDashboard').classList.add('active');
+                loadDashboardStats();
+            } else if (sectionName === 'users') {
+                document.getElementById('secUsers').classList.remove('d-none');
+                document.getElementById('linkUsers').classList.add('active');
+                loadUsers();
+            } else if (sectionName === 'stores') {
+                document.getElementById('secStores').classList.remove('d-none');
+                document.getElementById('linkStores').classList.add('active');
+                loadStores();
+            } else if (sectionName === 'orders') {
+                document.getElementById('secOrders').classList.remove('d-none');
+                document.getElementById('linkOrders').classList.add('active');
+                loadOrders();
+            }
+        }
+
+        // --- DASHBOARD OVERVIEW ---
+        async function loadDashboardStats() {
+            try {
+                const stats = await API.get('/admin/dashboard/stats');
+                document.getElementById('valTotalUsers').innerText = stats.totalUsers || 0;
+                document.getElementById('valTotalStores').innerText = stats.totalStores || 0;
+                document.getElementById('valTotalOrders').innerText = stats.totalOrders || 0;
+                document.getElementById('valTotalCouriers').innerText = stats.totalCouriers || 0;
+            } catch (err) {
+                console.error("Error loading stats", err);
+            }
+        }
+
+        // --- USER MANAGEMENT ---
+        async function loadUsers() {
+            try {
+                const users = await API.get('/admin/users');
+                courierList = users.filter(u => u.role === 'COURIER'); // Populate global courier list
+                
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = '';
+                
+                users.forEach(u => {
+                    const statusText = u.active ? 'Active' : 'Disabled';
+                    const toggleText = u.active ? 'Disable' : 'Enable';
+                    const btnClass = u.active ? 'btn-warning' : 'btn-success';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${u.id}</td>
+                            <td>${u.username}</td>
+                            <td>${u.email}</td>
+                            <td><span class="badge badge-accepted">${u.role}</span></td>
+                            <td><strong style="color: ${u.active ? 'green' : 'red'}">${statusText}</strong></td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-secondary btn-sm" onclick="editUser(${u.id}, '${u.username}', '${u.email}', '${u.role}', ${u.active})">Edit</button>
+                                    <button class="btn ${btnClass} btn-sm" onclick="toggleUser(${u.id}, ${u.active})">${toggleText}</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load users: " + err.message);
+            }
+        }
+
+        function openUserModal(isEdit) {
+            document.getElementById('userForm').reset();
+            const modal = document.getElementById('userModal');
+            
+            if (isEdit) {
+                document.getElementById('userModalTitle').innerText = "Edit User Details";
+                document.getElementById('formUserPasswordGroup').style.display = 'none'; // hide password for edits to avoid rewriting
+            } else {
+                document.getElementById('userModalTitle').innerText = "Add New User";
+                document.getElementById('formUserPasswordGroup').style.display = 'block';
+                document.getElementById('editUserId').value = '';
+            }
+            modal.style.display = 'block';
+        }
+
+        function closeUserModal() {
+            document.getElementById('userModal').style.display = 'none';
+        }
+
+        async function editUser(id, username, email, role, active) {
+            openUserModal(true);
+            document.getElementById('editUserId').value = id;
+            document.getElementById('formUserUsername').value = username;
+            document.getElementById('formUserEmail').value = email;
+            document.getElementById('formUserRole').value = role;
+            document.getElementById('formUserActive').checked = active;
+        }
+
+        document.getElementById('userForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editUserId').value;
+            const username = document.getElementById('formUserUsername').value.trim();
+            const email = document.getElementById('formUserEmail').value.trim();
+            const password = document.getElementById('formUserPassword').value;
+            const role = document.getElementById('formUserRole').value;
+            const active = document.getElementById('formUserActive').checked;
+
+            try {
+                if (id) {
+                    // Update user
+                    await API.put(`/admin/users/${id}`, { username, email, role, active: active });
+                    alert("User updated successfully!");
+                } else {
+                    // Add new user
+                    if (password.length < 6) {
+                        alert("Password must be at least 6 characters.");
+                        return;
+                    }
+                    await API.post('/admin/users', { username, email, password, role, active: active });
+                    alert("User created successfully!");
+                }
+                closeUserModal();
+                loadUsers();
+            } catch (err) {
+                alert("Operation failed: " + err.message);
+            }
+        });
+
+        async function toggleUser(id, currentActive) {
+            try {
+                const endpoint = currentActive ? `/admin/users/${id}/deactivate` : `/admin/users/${id}/activate`;
+                await API.put(endpoint);
+                alert(`User account ${currentActive ? 'disabled' : 'enabled'} successfully!`);
+                loadUsers();
+            } catch (err) {
+                alert("Failed to toggle status: " + err.message);
+            }
+        }
+
+        async function deleteUser(id) {
+            if (confirm("Are you sure you want to delete this user? This cannot be undone.")) {
+                try {
+                    const res = await API.delete(`/admin/users/${id}`);
+                    alert(res);
+                    loadUsers();
+                } catch (err) {
+                    alert("Failed to delete user: " + err.message);
+                }
+            }
+        }
+
+        // --- STORE MANAGEMENT ---
+        async function loadStores() {
+            try {
+                const stores = await API.get('/stores');
+                const tbody = document.getElementById('storesTableBody');
+                tbody.innerHTML = '';
+                stores.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td>${s.storeName}</td>
+                            <td>${s.ownerName}</td>
+                            <td>${s.ownerUsername || 'N/A'}</td>
+                            <td>${s.address}</td>
+                            <td>${s.phone}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-secondary btn-sm" onclick="editStore(${s.id}, '${s.storeName}', '${s.ownerName}', '${s.ownerUsername}', '${s.address}', '${s.phone}')">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteStore(${s.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load stores: " + err.message);
+            }
+        }
+
+        function openStoreModal(isEdit) {
+            document.getElementById('storeForm').reset();
+            const modal = document.getElementById('storeModal');
+            if (isEdit) {
+                document.getElementById('storeModalTitle').innerText = "Edit Store Details";
+            } else {
+                document.getElementById('storeModalTitle').innerText = "Add New Store";
+                document.getElementById('editStoreId').value = '';
+            }
+            modal.style.display = 'block';
+        }
+
+        function closeStoreModal() {
+            document.getElementById('storeModal').style.display = 'none';
+        }
+
+        function editStore(id, storeName, ownerName, ownerUsername, address, phone) {
+            openStoreModal(true);
+            document.getElementById('editStoreId').value = id;
+            document.getElementById('formStoreName').value = storeName;
+            document.getElementById('formStoreOwnerName').value = ownerName;
+            document.getElementById('formStoreOwnerUsername').value = ownerUsername;
+            document.getElementById('formStoreAddress').value = address;
+            document.getElementById('formStorePhone').value = phone;
+        }
+
+        document.getElementById('storeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editStoreId').value;
+            const storeName = document.getElementById('formStoreName').value.trim();
+            const ownerName = document.getElementById('formStoreOwnerName').value.trim();
+            const ownerUsername = document.getElementById('formStoreOwnerUsername').value.trim();
+            const address = document.getElementById('formStoreAddress').value.trim();
+            const phone = document.getElementById('formStorePhone').value.trim();
+
+            const storeData = { storeName, ownerName, ownerUsername, address, phone };
+
+            try {
+                if (id) {
+                    await API.put(`/stores/${id}`, storeData);
+                    alert("Store updated successfully!");
+                } else {
+                    await API.post('/stores', storeData);
+                    alert("Store added successfully!");
+                }
+                closeStoreModal();
+                loadStores();
+            } catch (err) {
+                alert("Operation failed: " + err.message);
+            }
+        });
+
+        async function deleteStore(id) {
+            if (confirm("Are you sure you want to delete this store?")) {
+                try {
+                    const res = await API.delete(`/stores/${id}`);
+                    alert(res);
+                    loadStores();
+                } catch (err) {
+                    alert("Failed to delete store: " + err.message);
+                }
+            }
+        }
+
+        // --- ORDER MANAGEMENT ---
+        async function loadOrders() {
+            try {
+                // Fetch all orders
+                const orders = await API.get('/tasks/all');
+                
+                // Fetch users to make sure courierList is up to date
+                const users = await API.get('/admin/users');
+                courierList = users.filter(u => u.role === 'COURIER');
+
+                const tbody = document.getElementById('ordersTableBody');
+                tbody.innerHTML = '';
+
+                orders.forEach(o => {
+                    const statusClass = 'badge-' + o.status.toLowerCase().replace(/_/g, '-');
+                    
+                    // Create Courier Options dropdown
+                    let courierOptions = '<option value="">Choose Driver</option>';
+                    courierList.forEach(driver => {
+                        const selected = driver.username === o.assignedDriver ? 'selected' : '';
+                        courierOptions += `<option value="${driver.id}" ${selected}>${driver.username}</option>`;
+                    });
+
+                    // Order Actions
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${o.id}</td>
+                            <td>${o.customerName} (@${o.createdByUsername})</td>
+                            <td>${o.deliveryAddress}</td>
+                            <td>${o.orderDetails}</td>
+                            <td><span class="badge ${statusClass}">${o.status}</span></td>
+                            <td>
+                                <select id="assign-${o.id}" onchange="assignCourier(${o.id}, this.value)" style="width: auto; padding: 5px;">
+                                    ${courierOptions}
+                                </select>
+                            </td>
+                            <td>
+                                <select onchange="updateOrderStatus(${o.id}, this.value)" style="width: auto; padding: 5px;">
+                                    <option value="" disabled selected>Update Status</option>
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="ACCEPTED">ACCEPTED</option>
+                                    <option value="REJECTED">REJECTED</option>
+                                    <option value="READY_FOR_PICKUP">READY FOR PICKUP</option>
+                                    <option value="ASSIGNED">ASSIGNED</option>
+                                    <option value="PICKED_UP">PICKED UP</option>
+                                    <option value="IN_TRANSIT">IN TRANSIT</option>
+                                    <option value="DELIVERED">DELIVERED</option>
+                                    <option value="CANCELLED">CANCELLED</option>
+                                </select>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load orders: " + err.message);
+            }
+        }
+
+        async function assignCourier(taskId, courierId) {
+            if (!courierId) return;
+            try {
+                const res = await API.put(`/tasks/${taskId}/assign/${courierId}`);
+                alert(res);
+                loadOrders();
+            } catch (err) {
+                alert("Failed to assign courier: " + err.message);
+            }
+        }
+
+        async function updateOrderStatus(taskId, status) {
+            if (!status) return;
+            try {
+                const res = await API.put(`/tasks/${taskId}/status?status=${status}`);
+                alert(res);
+                loadOrders();
+            } catch (err) {
+                alert("Failed to update status: " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>

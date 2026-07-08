@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merchant Console - Last Mile Delivery System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Merchant Administration</h1>
+        <div class="user-info">
+            <span>Welcome, <strong id="merchantUsername">Merchant</strong> (MERCHANT)</span>
+        </div>
+    </header>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <a href="#" id="linkDashboard" class="active" onclick="showSection('dashboard')">Dashboard</a>
+            <a href="#" id="linkStores" onclick="showSection('stores')">My Stores</a>
+            <a href="#" id="linkProducts" onclick="showSection('products')">Products Catalog</a>
+            <a href="#" id="linkOrders" onclick="showSection('orders')">Store Orders</a>
+            <button class="logout-btn" onclick="API.clearSession()">Logout</button>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- SECTION 1: DASHBOARD -->
+            <section id="secDashboard">
+                <h2>Merchant Dashboard</h2>
+                <div class="form-container">
+                    <h3>Store Summary</h3>
+                    <p>Use the sidebar navigation to manage your store profiles, catalog items, and view incoming orders placed by customer accounts.</p>
+                </div>
+            </section>
+
+            <!-- SECTION 2: MY STORES -->
+            <section id="secStores" class="d-none">
+                <div class="d-flex justify-between align-center" style="margin-bottom: 20px;">
+                    <h2>My Stores</h2>
+                    <button class="btn btn-success" onclick="openStoreModal(false)">Add Store</button>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Store Name</th>
+                                <th>Owner Display Name</th>
+                                <th>Address</th>
+                                <th>Phone</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storesTableBody">
+                            <!-- Dynamically loaded -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECTION 3: PRODUCTS CATALOG -->
+            <section id="secProducts" class="d-none">
+                <div class="d-flex justify-between align-center" style="margin-bottom: 20px;">
+                    <h2>Product Catalog</h2>
+                    <div class="d-flex align-center gap-10">
+                        <select id="filterStoreSelect" onchange="loadProducts(this.value)" style="padding: 8px;">
+                            <!-- Dynamically loaded -->
+                        </select>
+                        <button class="btn btn-success" onclick="openProductModal(false)">Add Product</button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Product Name</th>
+                                <th>Price</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody">
+                            <!-- Dynamically loaded -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SECTION 4: ORDERS -->
+            <section id="secOrders" class="d-none">
+                <h2>Incoming Orders</h2>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer Name</th>
+                                <th>Delivery Address</th>
+                                <th>Order Details</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ordersTableBody">
+                            <!-- Dynamically loaded -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- MODAL FOR STORE ADD/EDIT -->
+    <div id="storeModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeStoreModal()">&times;</span>
+            <h3 id="storeModalTitle">Add Store</h3>
+            <form id="storeForm">
+                <input type="hidden" id="editStoreId">
+                
+                <div class="form-group">
+                    <label for="formStoreName">Store Name</label>
+                    <input type="text" id="formStoreName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="formStoreOwnerName">Owner Display Name</label>
+                    <input type="text" id="formStoreOwnerName" placeholder="Your name (defaults to username)">
+                </div>
+
+                <div class="form-group">
+                    <label for="formStoreAddress">Address</label>
+                    <input type="text" id="formStoreAddress" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="formStorePhone">Phone Number</label>
+                    <input type="text" id="formStorePhone" required>
+                </div>
+
+                <div class="btn-group" style="justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeStoreModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Store</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FOR PRODUCT ADD/EDIT -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeProductModal()">&times;</span>
+            <h3 id="productModalTitle">Add Product</h3>
+            <form id="productForm">
+                <input type="hidden" id="editProductId">
+                
+                <div class="form-group" id="formProductStoreSelectGroup">
+                    <label for="formProductStoreSelect">Select Store</label>
+                    <select id="formProductStoreSelect" required>
+                        <!-- Loaded dynamically -->
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="formProductName">Product Name</label>
+                    <input type="text" id="formProductName" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="formProductPrice">Price ($)</label>
+                    <input type="number" step="0.01" min="0" id="formProductPrice" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="formProductDesc">Description</label>
+                    <textarea id="formProductDesc" rows="3"></textarea>
+                </div>
+
+                <div class="btn-group" style="justify-content: flex-end; margin-top: 20px;">
+                    <button type="button" class="btn btn-secondary" onclick="closeProductModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Verify Auth
+        if (API.checkAuth('MERCHANT')) {
+            document.getElementById('merchantUsername').innerText = sessionStorage.getItem('username');
+            
+            // Global array of merchant owned stores
+            var myStores = [];
+        }
+
+        // Show/hide sections in the dashboard
+        function showSection(sectionName) {
+            document.getElementById('secDashboard').classList.add('d-none');
+            document.getElementById('secStores').classList.add('d-none');
+            document.getElementById('secProducts').classList.add('d-none');
+            document.getElementById('secOrders').classList.add('d-none');
+
+            document.getElementById('linkDashboard').classList.remove('active');
+            document.getElementById('linkStores').classList.remove('active');
+            document.getElementById('linkProducts').classList.remove('active');
+            document.getElementById('linkOrders').classList.remove('active');
+
+            if (sectionName === 'dashboard') {
+                document.getElementById('secDashboard').classList.remove('d-none');
+                document.getElementById('linkDashboard').classList.add('active');
+            } else if (sectionName === 'stores') {
+                document.getElementById('secStores').classList.remove('d-none');
+                document.getElementById('linkStores').classList.add('active');
+                loadMyStores();
+            } else if (sectionName === 'products') {
+                document.getElementById('secProducts').classList.remove('d-none');
+                document.getElementById('linkProducts').classList.add('active');
+                loadStoreSelectorAndProducts();
+            } else if (sectionName === 'orders') {
+                document.getElementById('secOrders').classList.remove('d-none');
+                document.getElementById('linkOrders').classList.add('active');
+                loadOrders();
+            }
+        }
+
+        // --- STORE MANAGEMENT ---
+        async function loadMyStores() {
+            try {
+                myStores = await API.get('/merchant/stores');
+                const tbody = document.getElementById('storesTableBody');
+                tbody.innerHTML = '';
+
+                myStores.forEach(s => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${s.id}</td>
+                            <td>${s.storeName}</td>
+                            <td>${s.ownerName}</td>
+                            <td>${s.address}</td>
+                            <td>${s.phone}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-secondary btn-sm" onclick="editStore(${s.id}, '${s.storeName}', '${s.ownerName}', '${s.address}', '${s.phone}')">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteStore(${s.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load stores: " + err.message);
+            }
+        }
+
+        function openStoreModal(isEdit) {
+            document.getElementById('storeForm').reset();
+            const modal = document.getElementById('storeModal');
+            if (isEdit) {
+                document.getElementById('storeModalTitle').innerText = "Edit Store Profile";
+            } else {
+                document.getElementById('storeModalTitle').innerText = "Add New Store Profile";
+                document.getElementById('editStoreId').value = '';
+            }
+            modal.style.display = 'block';
+        }
+
+        function closeStoreModal() {
+            document.getElementById('storeModal').style.display = 'none';
+        }
+
+        function editStore(id, storeName, ownerName, address, phone) {
+            openStoreModal(true);
+            document.getElementById('editStoreId').value = id;
+            document.getElementById('formStoreName').value = storeName;
+            document.getElementById('formStoreOwnerName').value = ownerName;
+            document.getElementById('formStoreAddress').value = address;
+            document.getElementById('formStorePhone').value = phone;
+        }
+
+        document.getElementById('storeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editStoreId').value;
+            const storeName = document.getElementById('formStoreName').value.trim();
+            const ownerName = document.getElementById('formStoreOwnerName').value.trim();
+            const address = document.getElementById('formStoreAddress').value.trim();
+            const phone = document.getElementById('formStorePhone').value.trim();
+
+            const storeData = { storeName, ownerName, address, phone };
+
+            try {
+                if (id) {
+                    await API.put(`/merchant/stores/${id}`, storeData);
+                    alert("Store updated successfully!");
+                } else {
+                    await API.post('/merchant/stores', storeData);
+                    alert("Store added successfully!");
+                }
+                closeStoreModal();
+                loadMyStores();
+            } catch (err) {
+                alert("Store operation failed: " + err.message);
+            }
+        });
+
+        async function deleteStore(id) {
+            if (confirm("Are you sure you want to delete this store? All linked products will be affected.")) {
+                try {
+                    const res = await API.delete(`/merchant/stores/${id}`);
+                    alert(res);
+                    loadMyStores();
+                } catch (err) {
+                    alert("Failed to delete store: " + err.message);
+                }
+            }
+        }
+
+        // --- PRODUCT MANAGEMENT ---
+        async function loadStoreSelectorAndProducts() {
+            try {
+                // Fetch stores to fill selector
+                myStores = await API.get('/merchant/stores');
+                
+                const filterSel = document.getElementById('filterStoreSelect');
+                const formSel = document.getElementById('formProductStoreSelect');
+                
+                filterSel.innerHTML = '';
+                formSel.innerHTML = '';
+
+                if (myStores.length === 0) {
+                    filterSel.innerHTML = '<option value="">No stores created yet</option>';
+                    formSel.innerHTML = '<option value="">No stores created yet</option>';
+                    document.getElementById('productsTableBody').innerHTML = '<tr><td colspan="5" class="text-center">Please add a store profile first.</td></tr>';
+                    return;
+                }
+
+                myStores.forEach(s => {
+                    filterSel.innerHTML += `<option value="${s.id}">${s.storeName}</option>`;
+                    formSel.innerHTML += `<option value="${s.id}">${s.storeName}</option>`;
+                });
+
+                // Load products for the first store by default
+                loadProducts(myStores[0].id);
+
+            } catch (err) {
+                console.error("Error setting up products section", err);
+            }
+        }
+
+        async function loadProducts(storeId) {
+            if (!storeId) return;
+            try {
+                const products = await API.get(`/products?storeId=${storeId}`);
+                const tbody = document.getElementById('productsTableBody');
+                tbody.innerHTML = '';
+
+                if (products.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center">No products found in this store.</td></tr>';
+                    return;
+                }
+
+                products.forEach(p => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${p.id}</td>
+                            <td>${p.name}</td>
+                            <td>$${p.price.toFixed(2)}</td>
+                            <td>${p.description || ''}</td>
+                            <td>
+                                <div class="btn-group">
+                                    <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id}, '${p.name}', ${p.price}, '${p.description || ''}')">Edit</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">Delete</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load products: " + err.message);
+            }
+        }
+
+        function openProductModal(isEdit) {
+            document.getElementById('productForm').reset();
+            const modal = document.getElementById('productModal');
+            
+            if (isEdit) {
+                document.getElementById('productModalTitle').innerText = "Edit Catalog Product";
+                document.getElementById('formProductStoreSelectGroup').style.display = 'none'; // Lock store on edit
+            } else {
+                document.getElementById('productModalTitle').innerText = "Add Product to Catalog";
+                document.getElementById('formProductStoreSelectGroup').style.display = 'block';
+                document.getElementById('editProductId').value = '';
+            }
+            modal.style.display = 'block';
+        }
+
+        function closeProductModal() {
+            document.getElementById('productModal').style.display = 'none';
+        }
+
+        function editProduct(id, name, price, description) {
+            openProductModal(true);
+            document.getElementById('editProductId').value = id;
+            document.getElementById('formProductName').value = name;
+            document.getElementById('formProductPrice').value = price;
+            document.getElementById('formProductDesc').value = description;
+        }
+
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const id = document.getElementById('editProductId').value;
+            const name = document.getElementById('formProductName').value.trim();
+            const price = parseFloat(document.getElementById('formProductPrice').value);
+            const description = document.getElementById('formProductDesc').value.trim();
+            const storeId = parseInt(document.getElementById('formProductStoreSelect').value);
+
+            try {
+                if (id) {
+                    await API.put(`/merchant/products/${id}`, { name, price, description });
+                    alert("Product details updated!");
+                } else {
+                    if (isNaN(storeId)) {
+                        alert("Select a valid store.");
+                        return;
+                    }
+                    await API.post('/merchant/products', { name, price, description, storeId });
+                    alert("Product added successfully!");
+                }
+                closeProductModal();
+                
+                // Refresh list using the selected store ID
+                const currentStoreFilter = document.getElementById('filterStoreSelect').value;
+                loadProducts(currentStoreFilter);
+            } catch (err) {
+                alert("Product operation failed: " + err.message);
+            }
+        });
+
+        async function deleteProduct(id) {
+            if (confirm("Are you sure you want to delete this product?")) {
+                try {
+                    const res = await API.delete(`/merchant/products/${id}`);
+                    alert(res);
+                    const currentStoreFilter = document.getElementById('filterStoreSelect').value;
+                    loadProducts(currentStoreFilter);
+                } catch (err) {
+                    alert("Failed to delete product: " + err.message);
+                }
+            }
+        }
+
+        // --- ORDER MANAGEMENT ---
+        async function loadOrders() {
+            try {
+                const orders = await API.get('/merchant/orders');
+                const tbody = document.getElementById('ordersTableBody');
+                tbody.innerHTML = '';
+
+                if (orders.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">No orders found.</td></tr>';
+                    return;
+                }
+
+                orders.forEach(o => {
+                    const statusClass = 'badge-' + o.status.toLowerCase().replace(/_/g, '-');
+                    
+                    // Display action buttons based on status
+                    let actionHtml = '';
+                    if (o.status === 'PENDING') {
+                        actionHtml = `
+                            <button class="btn btn-success btn-sm mr-2" onclick="acceptOrder(${o.id})">Accept</button>
+                            <button class="btn btn-danger btn-sm" onclick="rejectOrder(${o.id})">Reject</button>
+                        `;
+                    } else if (o.status === 'ACCEPTED') {
+                        actionHtml = `
+                            <button class="btn btn-primary btn-sm" onclick="markReady(${o.id})">Ready For Pickup</button>
+                        `;
+                    } else {
+                        actionHtml = `<span style="font-size: 0.85rem; color:#718096;">Processing (${o.status})</span>`;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${o.id}</td>
+                            <td>${o.customerName}</td>
+                            <td>${o.deliveryAddress}</td>
+                            <td>${o.orderDetails}</td>
+                            <td><span class="badge ${statusClass}">${o.status}</span></td>
+                            <td><div class="btn-group">${actionHtml}</div></td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                alert("Failed to load orders: " + err.message);
+            }
+        }
+
+        async function acceptOrder(id) {
+            try {
+                const res = await API.put(`/merchant/orders/${id}/accept`);
+                alert(res);
+                loadOrders();
+            } catch (err) {
+                alert("Failed to accept order: " + err.message);
+            }
+        }
+
+        async function rejectOrder(id) {
+            if (confirm("Are you sure you want to reject and cancel this order?")) {
+                try {
+                    const res = await API.put(`/merchant/orders/${id}/reject`);
+                    alert(res);
+                    loadOrders();
+                } catch (err) {
+                    alert("Failed to reject order: " + err.message);
+                }
+            }
+        }
+
+        async function markReady(id) {
+            try {
+                const res = await API.put(`/merchant/orders/${id}/ready`);
+                alert(res);
+                loadOrders();
+            } catch (err) {
+                alert("Failed to update status: " + err.message);
+            }
+        }
+    </script>
+</body>
+</html>
